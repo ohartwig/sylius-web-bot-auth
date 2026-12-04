@@ -1,3 +1,9 @@
+## [1.1.40](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.1.39...v1.1.40) (2026-12-04)
+
+### :repeat: Chores
+
+* **deps:** allow PHPUnit 13 beside 11.5 ([23f09fb](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/commit/23f09fb500587f5f439a1aa8d2868b1cb7bb2564))
+
 ## [1.1.39](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.1.38...v1.1.39) (2026-11-20)
 
 ### :repeat: Chores
