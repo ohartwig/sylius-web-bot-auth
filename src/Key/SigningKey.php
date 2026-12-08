@@ -11,8 +11,8 @@ namespace Koh\SyliusWebBotAuth\Key;
  * One Ed25519 key pair, published as a JWK in the signature directory.
  *
  * Only the public half ever leaves this object through toJwk(); the secret key
- * is held so the same object can sign outgoing requests once that half of the
- * protocol is implemented.
+ * is held so the same object can sign: outgoing requests (RequestSigner) and
+ * the directory response itself (DirectoryResponseSigner).
  */
 final readonly class SigningKey
 {
@@ -70,6 +70,29 @@ final readonly class SigningKey
         }
 
         return $jwk;
+    }
+
+    /**
+     * Whether this key may sign at $now (unix seconds): it holds the secret
+     * half and $now lies inside its validity window.
+     */
+    public function canSignAt(int $now): bool
+    {
+        return null !== $this->secretKey
+            && (null === $this->notBefore || $this->notBefore <= $now)
+            && (null === $this->expiresAt || $now < $this->expiresAt);
+    }
+
+    /**
+     * Ed25519 signature over $message. Callers check canSignAt() first.
+     */
+    public function sign(string $message): string
+    {
+        if (null === $this->secretKey || '' === $this->secretKey) {
+            throw new \LogicException('This key holds no secret half and cannot sign.');
+        }
+
+        return sodium_crypto_sign_detached($message, $this->secretKey);
     }
 
     public static function base64Url(string $raw): string
