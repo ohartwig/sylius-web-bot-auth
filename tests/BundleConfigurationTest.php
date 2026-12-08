@@ -99,6 +99,30 @@ final class BundleConfigurationTest extends TestCase
         self::assertSame(['rag', 'search'], $parameters['koh_web_bot_auth.purposes']);
     }
 
+    public function testTheRequestSignerIsUnconfiguredByDefault(): void
+    {
+        $parameters = $this->parameters();
+
+        self::assertNull($parameters['koh_web_bot_auth.signature_agent']);
+        self::assertSame(300, $parameters['koh_web_bot_auth.signature_ttl']);
+    }
+
+    public function testTheSignatureAgentAndLifetimeAreConfigurable(): void
+    {
+        $parameters = $this->parameters(['signature_agent' => 'https://shop.example/.well-known/http-message-signatures-directory', 'signature_ttl' => 600]);
+
+        self::assertSame('https://shop.example/.well-known/http-message-signatures-directory', $parameters['koh_web_bot_auth.signature_agent']);
+        self::assertSame(600, $parameters['koh_web_bot_auth.signature_ttl']);
+    }
+
+    public function testASignatureLifetimeBeyondADayIsRejected(): void
+    {
+        // The draft recommends expires no more than 24 hours after created.
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->parameters(['signature_ttl' => 86401]);
+    }
+
     public function testTheExtensionAliasIsStable(): void
     {
         // Operators write this key in config/packages; renaming it discards

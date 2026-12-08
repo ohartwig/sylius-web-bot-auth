@@ -34,6 +34,16 @@ final class KohSyliusWebBotAuthBundle extends AbstractBundle
                     ->scalarPrototype()->end()
                     ->defaultValue(['rag'])
                 ->end()
+                ->scalarNode('signature_agent')
+                    ->info('https URL of this shop\'s key directory, e.g. https://shop.example/.well-known/http-message-signatures-directory. Sent as Signature-Agent on signed outbound requests; without it RequestSigner refuses to sign.')
+                    ->defaultNull()
+                ->end()
+                ->integerNode('signature_ttl')
+                    ->info('Seconds an outbound request signature stays valid (expires - created). The draft recommends at most 24 hours; keep it short.')
+                    ->min(1)
+                    ->max(86400)
+                    ->defaultValue(300)
+                ->end()
                 ->arrayNode('keys')
                     ->info('Signing keys, newest first. List the outgoing and the incoming key during a rotation.')
                     ->arrayPrototype()
@@ -71,6 +81,9 @@ final class KohSyliusWebBotAuthBundle extends AbstractBundle
 
         $builder->setParameter('koh_web_bot_auth.keys', $keys);
         $builder->setParameter('koh_web_bot_auth.purposes', $config['purposes'] ?? ['rag']);
+        $signatureAgent = $config['signature_agent'] ?? null;
+        $builder->setParameter('koh_web_bot_auth.signature_agent', \is_string($signatureAgent) && '' !== $signatureAgent ? $signatureAgent : null);
+        $builder->setParameter('koh_web_bot_auth.signature_ttl', (int) ($config['signature_ttl'] ?? 300));
 
         $container->import('../config/services.php');
     }

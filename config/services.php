@@ -11,6 +11,8 @@ use Koh\SyliusWebBotAuth\Controller\SignatureDirectoryController;
 use Koh\SyliusWebBotAuth\Directory\SignatureDirectoryBuilder;
 use Koh\SyliusWebBotAuth\Key\KeyProviderInterface;
 use Koh\SyliusWebBotAuth\Key\SeedKeyProvider;
+use Koh\SyliusWebBotAuth\Signature\DirectoryResponseSigner;
+use Koh\SyliusWebBotAuth\Signature\RequestSigner;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -29,8 +31,19 @@ return static function (ContainerConfigurator $container): void {
         ->args([service(KeyProviderInterface::class), param('koh_web_bot_auth.purposes')])
         ->public();
 
+    $services->set(DirectoryResponseSigner::class)
+        ->args([service(KeyProviderInterface::class)]);
+
+    // For the application's outbound HTTP client: inject it and add the
+    // headers sign() returns to the request. Unconfigured (no
+    // signature_agent) it refuses to sign rather than send a signature whose
+    // Signature-Agent points nowhere.
+    $services->set(RequestSigner::class)
+        ->args([service(KeyProviderInterface::class), param('koh_web_bot_auth.signature_agent'), param('koh_web_bot_auth.signature_ttl')])
+        ->public();
+
     $services->set(SignatureDirectoryController::class)
-        ->args([service(SignatureDirectoryBuilder::class), service(AgentJsonResponder::class)])
+        ->args([service(SignatureDirectoryBuilder::class), service(AgentJsonResponder::class), service(DirectoryResponseSigner::class)])
         ->public()
         ->tag('controller.service_arguments');
 

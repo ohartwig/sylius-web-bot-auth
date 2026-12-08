@@ -15,6 +15,19 @@ requests **this shop sends out** (a price crawl, a feed fetch, an outbound agent
 call). It says nothing about requests arriving here, and installing it does not
 make the shop verify anything.
 
+The package has both halves of the sending side
+([draft-ietf-webbotauth-httpsig-protocol-01](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/)):
+
+- the directory, signed with the keys it lists (possession proof, Appendix B.1:
+  `@authority;req` and `content-digest`, tag `http-message-signatures-directory`);
+- `RequestSigner`, which signs an outgoing request (RFC 9421, Ed25519,
+  `Signature-Agent` dictionary member covered by the signature, tag
+  `web-bot-auth`, `created`/`expires`).
+
+Nothing in the shop sends signed requests on its own. **Configure keys only
+when an outbound client actually uses `RequestSigner`** — a directory nobody
+signs with advertises a capability that does not exist.
+
 That distinction is worth stating because a published directory reads like
 inbound verification. If you want to authenticate incoming bots, this package is
 the wrong half of the protocol.
@@ -65,6 +78,30 @@ contradict itself between requests.
 With no key configured the route returns 404. That is deliberate: an empty
 directory reads to a verifier as *this origin has no valid keys*, which is a
 stronger and wronger claim than *not configured*.
+
+### Signing outbound requests
+
+```yaml
+koh_web_bot_auth:
+    signature_agent: 'https://shop.example/.well-known/http-message-signatures-directory'
+    signature_ttl: 300   # seconds, at most 86400
+    keys:
+        - seed: '%env(WEB_BOT_AUTH_SEED)%'
+```
+
+```php
+use Koh\SyliusWebBotAuth\Signature\RequestSigner;
+
+$response = $httpClient->request('GET', $url, [
+    'headers' => $signer->sign('GET', $url),
+]);
+```
+
+`sign()` covers `@method`, `@authority`, `@path` and the `Signature-Agent`
+member by default and signs with the first key (newest first) that is valid
+now. Without `signature_agent` or a usable key it throws instead of sending a
+signature nobody can verify. Both signers reproduce the Ed25519 test vectors of
+the draft (Appendix E.2.1 and E.2.3) byte for byte; see `tests/Signature/`.
 
 ### Rotation
 

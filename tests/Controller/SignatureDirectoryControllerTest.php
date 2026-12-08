@@ -13,6 +13,7 @@ use Koh\SyliusWebBotAuth\Agent\WebBotAuthDescriptor;
 use Koh\SyliusWebBotAuth\Controller\SignatureDirectoryController;
 use Koh\SyliusWebBotAuth\Directory\SignatureDirectoryBuilder;
 use Koh\SyliusWebBotAuth\Key\SeedKeyProvider;
+use Koh\SyliusWebBotAuth\Signature\DirectoryResponseSigner;
 use PHPUnit\Framework\TestCase;
 use Sylius\Component\Core\Model\ChannelInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,6 +63,43 @@ final class SignatureDirectoryControllerTest extends TestCase
 
         self::assertSame('/.well-known/http-message-signatures-directory', $endpoints[0]->path);
         self::assertSame(WebBotAuthDescriptor::PATH, $endpoints[0]->path);
+    }
+
+    /** The directory proves possession of the keys it lists (Appendix B.1). */
+    public function testTheDirectoryResponseIsSignedWithItsKey(): void
+    {
+        $keys = new SeedKeyProvider([['seed' => 'seed-a']]);
+        $controller = new SignatureDirectoryController(new SignatureDirectoryBuilder($keys), new AgentJsonResponder(), new DirectoryResponseSigner($keys));
+
+        $response = $controller(Request::create('https://Shop.Example.com/.well-known/http-message-signatures-directory'));
+
+        $body = (string) $response->getContent();
+        $digest = 'sha-256=:'.base64_encode(hash('sha256', $body, true)).':';
+        self::assertSame($digest, $response->headers->get('Content-Digest'));
+
+        $input = (string) $response->headers->get('Signature-Input');
+        self::assertStringStartsWith('binding=("@authority";req "content-digest");created=', $input);
+        self::assertStringEndsWith(';tag="http-message-signatures-directory"', $input);
+
+        $base = "\"@authority\";req: shop.example.com\n\"content-digest\": ".$digest."\n\"@signature-params\": ".substr($input, \strlen('binding='));
+        $signature = base64_decode(substr((string) $response->headers->get('Signature'), \strlen('binding=:'), -1), true);
+        self::assertIsString($signature);
+        self::assertTrue(sodium_crypto_sign_verify_detached($signature, $base, $keys->getKeys()[0]->publicKey));
+    }
+
+    /** A 304 has no body to digest; nothing is signed. */
+    public function testANotModifiedAnswerIsNotSigned(): void
+    {
+        $keys = new SeedKeyProvider([['seed' => 'seed-a']]);
+        $controller = new SignatureDirectoryController(new SignatureDirectoryBuilder($keys), new AgentJsonResponder(), new DirectoryResponseSigner($keys));
+        $etag = (string) $controller(new Request())->getEtag();
+
+        $request = new Request();
+        $request->headers->set('If-None-Match', $etag);
+        $response = $controller($request);
+
+        self::assertSame(304, $response->getStatusCode());
+        self::assertFalse($response->headers->has('Signature'));
     }
 
     private function controller(string $seed): SignatureDirectoryController
