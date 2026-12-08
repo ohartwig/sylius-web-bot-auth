@@ -1,3 +1,9 @@
+## [1.2.0](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.1.41...v1.2.0) (2026-12-08)
+
+### :sparkles: Features
+
+* **signing:** sign outbound requests and the key directory response ([63d27a5](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/commit/63d27a5f30a763477a94b8c83b918030ea7f2568))
+
 ## [1.1.41](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.1.40...v1.1.41) (2026-12-05)
 
 ### :repeat: Chores
