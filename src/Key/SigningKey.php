@@ -14,19 +14,27 @@ namespace Koh\SyliusWebBotAuth\Key;
  * is held so the same object can sign: outgoing requests (RequestSigner) and
  * the directory response itself (DirectoryResponseSigner).
  */
-final readonly class SigningKey
+final readonly class SigningKey implements \JsonSerializable
 {
+    /**
+     * Wrapped, so that neither a dump nor an (array) cast carries the raw value
+     * and serialize() refuses.
+     */
+    private ?\SensitiveParameterValue $secretKey;
+
     /**
      * @param string  $publicKey raw 32-byte Ed25519 public key
      * @param ?string $secretKey raw 64-byte Ed25519 secret key, if this instance can sign
-     * @param ?int    $notBefore unix seconds; serialised as milliseconds
+     * @param ?int    $notBefore unix seconds
+     * @param ?int    $expiresAt unix seconds
      */
     public function __construct(
         public string $publicKey,
-        public ?string $secretKey = null,
+        #[\SensitiveParameter] ?string $secretKey = null,
         public ?int $notBefore = null,
         public ?int $expiresAt = null,
     ) {
+        $this->secretKey = null === $secretKey || '' === $secretKey ? null : new \SensitiveParameterValue($secretKey);
     }
 
     /**
@@ -60,13 +68,13 @@ final readonly class SigningKey
             'alg' => 'EdDSA',
         ];
 
-        // The directory format carries these in milliseconds, not seconds.
+        // Unix seconds, as in the draft's example directory and every JWT.
         if (null !== $this->notBefore) {
-            $jwk['nbf'] = $this->notBefore * 1000;
+            $jwk['nbf'] = $this->notBefore;
         }
 
         if (null !== $this->expiresAt) {
-            $jwk['exp'] = $this->expiresAt * 1000;
+            $jwk['exp'] = $this->expiresAt;
         }
 
         return $jwk;
@@ -88,11 +96,12 @@ final readonly class SigningKey
      */
     public function sign(string $message): string
     {
-        if (null === $this->secretKey || '' === $this->secretKey) {
+        $secretKey = $this->secretKey?->getValue();
+        if (!\is_string($secretKey) || '' === $secretKey) {
             throw new \LogicException('This key holds no secret half and cannot sign.');
         }
 
-        return sodium_crypto_sign_detached($message, $this->secretKey);
+        return sodium_crypto_sign_detached($message, $secretKey);
     }
 
     public static function base64Url(string $raw): string
@@ -121,5 +130,26 @@ final readonly class SigningKey
             'notBefore' => $this->notBefore,
             'expiresAt' => $this->expiresAt,
         ];
+    }
+
+    /**
+     * The public half only, in the form the directory publishes.
+     *
+     * @return array<string, string|int>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toJwk();
+    }
+
+    /**
+     * Refused: a serialised key ends up in a cache, a session or a queue, none
+     * of which is a place for a signing secret.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        throw new \LogicException('A signing key must not be serialised.');
     }
 }

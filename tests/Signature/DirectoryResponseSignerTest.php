@@ -39,8 +39,8 @@ final class DirectoryResponseSignerTest extends TestCase
     /** One signature per key that can sign, each under its own label. */
     public function testEveryUsableKeySignsUnderItsOwnLabel(): void
     {
-        $second = (new SeedKeyProvider([['seed' => 'second']]))->getKeys()[0];
-        $notYet = (new SeedKeyProvider([['seed' => 'later', 'not_before' => self::CREATED + 60]]))->getKeys()[0];
+        $second = (new SeedKeyProvider([['seed' => 'second-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']]))->getKeys()[0];
+        $notYet = (new SeedKeyProvider([['seed' => 'later-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'not_before' => self::CREATED + 60]]))->getKeys()[0];
         $publicOnly = new SigningKey(publicKey: $second->publicKey);
 
         $headers = (new DirectoryResponseSigner(new TestVectorKey([$second, $notYet, $publicOnly]), 3600, static fn (): int => self::CREATED))
@@ -54,7 +54,7 @@ final class DirectoryResponseSignerTest extends TestCase
 
     public function testNothingIsAddedWithoutAKeyThatCanSign(): void
     {
-        $expired = new SeedKeyProvider([['seed' => 'old', 'expires_at' => 100]]);
+        $expired = new SeedKeyProvider([['seed' => 'old-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'expires_at' => 100]]);
 
         self::assertSame([], (new DirectoryResponseSigner($expired, 3600, static fn (): int => self::CREATED))->headers('shop.example', '{}'));
     }
