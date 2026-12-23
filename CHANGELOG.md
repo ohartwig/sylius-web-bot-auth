@@ -1,3 +1,9 @@
+## [1.2.2](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.2.1...v1.2.2) (2026-12-23)
+
+### :bug: Fixes
+
+* **security:** refuse short seeds and keep the secret half out of serialisers ([d42c63e](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/commit/d42c63e8386e0f2038111e9e3dad7ba9f15c45aa))
+
 ## [1.2.1](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.2.0...v1.2.1) (2026-12-23)
 
 ### :repeat: Continuous Integrations
