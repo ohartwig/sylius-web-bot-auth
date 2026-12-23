@@ -1,3 +1,14 @@
+## [1.2.1](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.2.0...v1.2.1) (2026-12-23)
+
+### :repeat: Continuous Integrations
+
+* make security scanning a gate on this Tier A repository (I-804) ([4258091](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/commit/42580918be6e1a6006ef17f0b9adb0c4869e689f))
+* GitHub token for the mirror from OpenBao ([7841357](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/commit/78413572d0f726e4613680191dfd326388189a96))
+
+### :repeat: Chores
+
+* **deps:** update dependency phpstan/phpstan to ^2.4.1 ([47a2aca](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/commit/47a2aca8519f6df3f7901d04cca8f1966e57338c))
+
 ## [1.2.0](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-web-bot-auth/compare/v1.1.41...v1.2.0) (2026-12-08)
 
 ### :sparkles: Features
