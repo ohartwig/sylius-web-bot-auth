@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Koh\SyliusWebBotAuth;
 
+use Koh\SyliusWebBotAuth\Key\SeedKeyProvider;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -50,11 +51,11 @@ final class KohSyliusWebBotAuthBundle extends AbstractBundle
                         ->children()
                             ->scalarNode('seed')
                                 ->isRequired()
-                                ->info('Secret seed. Use a dedicated secret — never APP_SECRET.')
+                                ->info('Secret seed, at least 32 bytes: base64 of 32 random bytes. Use a dedicated secret — never APP_SECRET.')
                             ->end()
                             ->integerNode('not_before')
                                 ->defaultNull()
-                                ->info('Unix seconds. Serialised as milliseconds, per the directory format.')
+                                ->info('Unix seconds.')
                             ->end()
                             ->integerNode('expires_at')->defaultNull()->end()
                         ->end()
@@ -74,9 +75,19 @@ final class KohSyliusWebBotAuthBundle extends AbstractBundle
         // predictable identity anyone could impersonate.
         $keys = [];
         foreach ($config['keys'] ?? [] as $key) {
-            if (\is_array($key) && '' !== (string) ($key['seed'] ?? '')) {
-                $keys[] = $key;
+            $seed = \is_array($key) ? (string) ($key['seed'] ?? '') : '';
+            if ('' === $seed) {
+                continue;
             }
+
+            // An environment variable has no value yet; SeedKeyProvider checks
+            // it when it derives the key.
+            $usedEnvs = [];
+            $builder->resolveEnvPlaceholders($seed, null, $usedEnvs);
+            if ([] === $usedEnvs) {
+                SeedKeyProvider::assertSeedLength($seed);
+            }
+            $keys[] = $key;
         }
 
         $builder->setParameter('koh_web_bot_auth.keys', $keys);

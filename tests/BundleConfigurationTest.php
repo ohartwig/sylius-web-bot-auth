@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\EnvPlaceholderParameterBag;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 
 /**
@@ -24,6 +25,8 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 #[CoversClass(KohSyliusWebBotAuthBundle::class)]
 final class BundleConfigurationTest extends TestCase
 {
+    private const SEED = 'an-example-seed-of-at-least-32-bytes';
+
     public function testAKeyWithAnEmptySeedIsNotPublished(): void
     {
         // An unset environment variable resolves to the empty string. Deriving a
@@ -39,35 +42,66 @@ final class BundleConfigurationTest extends TestCase
         // A rotation lists two keys. One unset seed must not take the working
         // key down with it, nor silently promote itself into the directory.
         $parameters = $this->parameters(['keys' => [
-            ['seed' => 'the-real-secret'],
+            ['seed' => self::SEED],
             ['seed' => ''],
         ]]);
 
         self::assertCount(1, $parameters['koh_web_bot_auth.keys']);
-        self::assertSame('the-real-secret', $parameters['koh_web_bot_auth.keys'][0]['seed']);
+        self::assertSame(self::SEED, $parameters['koh_web_bot_auth.keys'][0]['seed']);
     }
 
     public function testAConfiguredKeyIsPublishedWithItsValidityWindow(): void
     {
         $parameters = $this->parameters(['keys' => [[
-            'seed' => 'the-real-secret',
+            'seed' => self::SEED,
             'not_before' => 1750000000,
             'expires_at' => 1760000000,
         ]]]);
 
         $key = $parameters['koh_web_bot_auth.keys'][0];
 
-        self::assertSame('the-real-secret', $key['seed']);
+        self::assertSame(self::SEED, $key['seed']);
         self::assertSame(1750000000, $key['not_before']);
         self::assertSame(1760000000, $key['expires_at']);
     }
 
     public function testAKeyWithoutAValidityWindowIsUnbounded(): void
     {
-        $key = $this->parameters(['keys' => [['seed' => 'the-real-secret']]])['koh_web_bot_auth.keys'][0];
+        $key = $this->parameters(['keys' => [['seed' => self::SEED]]])['koh_web_bot_auth.keys'][0];
 
         self::assertNull($key['not_before']);
         self::assertNull($key['expires_at']);
+    }
+
+    public function testAShortLiteralSeedFailsTheBuild(): void
+    {
+        foreach (['changeme', 'a', str_repeat('a', 31)] as $seed) {
+            try {
+                $this->parameters(['keys' => [['seed' => $seed]]]);
+                self::fail(\sprintf('Expected a seed of %d bytes to be refused.', \strlen($seed)));
+            } catch (\InvalidArgumentException $exception) {
+                self::assertStringContainsString('at least 32 bytes', $exception->getMessage());
+                self::assertStringContainsString('random_bytes(32)', $exception->getMessage());
+            }
+        }
+    }
+
+    public function testASeedFromTheEnvironmentIsLeftForRuntime(): void
+    {
+        // Its length is unknown while the container is built; SeedKeyProvider
+        // checks the value.
+        $builder = new ContainerBuilder(new EnvPlaceholderParameterBag([
+            'kernel.environment' => 'test',
+            'kernel.debug' => true,
+            'kernel.build_dir' => sys_get_temp_dir(),
+            'kernel.project_dir' => \dirname(__DIR__),
+        ]));
+        $seed = $builder->getParameterBag()->resolveValue('%env(SEED)%');
+        $this->extension()->load([['keys' => [['seed' => $seed]]]], $builder);
+
+        $keys = $builder->getParameter('koh_web_bot_auth.keys');
+        self::assertIsArray($keys);
+        self::assertCount(1, $keys);
     }
 
     public function testAKeyWithoutASeedIsRejectedOutright(): void

@@ -88,7 +88,7 @@ final class RequestSignerTest extends TestCase
     /** During a rotation the newest key may not be valid yet; the next one signs. */
     public function testItSignsWithTheFirstKeyValidNow(): void
     {
-        $next = (new SeedKeyProvider([['seed' => 'next', 'not_before' => self::CREATED + 10]]))->getKeys()[0];
+        $next = (new SeedKeyProvider([['seed' => 'next-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'not_before' => self::CREATED + 10]]))->getKeys()[0];
         $provider = new class ([$next, TestVectorKey::key()]) implements KeyProviderInterface {
             /** @param list<SigningKey> $keys */
             public function __construct(private readonly array $keys)
@@ -117,7 +117,7 @@ final class RequestSignerTest extends TestCase
 
     public function testWithoutAUsableKeyItRefusesToSign(): void
     {
-        $signer = new RequestSigner(new SeedKeyProvider([['seed' => 'old', 'expires_at' => 100]]), 'https://shop.example', 60, static fn (): int => self::CREATED);
+        $signer = new RequestSigner(new SeedKeyProvider([['seed' => 'old-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'expires_at' => 100]]), 'https://shop.example', 60, static fn (): int => self::CREATED);
 
         self::assertFalse($signer->isConfigured());
         $this->expectException(\LogicException::class);

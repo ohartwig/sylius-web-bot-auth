@@ -66,6 +66,11 @@ Generate a seed:
 php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
 ```
 
+A seed shorter than 32 bytes is refused: a literal one when the container is
+built, one from an environment variable when the first key is derived. The
+public key is published, so a short or guessable seed could be found offline by
+anyone — use the generator, not a passphrase.
+
 **Use a dedicated secret. Never derive the seed from `APP_SECRET`.** It is
 tempting — the value is already there — but it welds the signing identity to the
 session secret: rotating one invalidates the other, and anything that leaks
@@ -116,8 +121,10 @@ koh_web_bot_auth:
           expires_at: 1798761600
 ```
 
-`not_before` and `expires_at` are configured in unix **seconds** and serialised
-as **milliseconds**, which is what the directory format expects.
+`not_before` and `expires_at` are unix **seconds**, in the configuration and in
+the published `nbf` and `exp`. Both signers respect the window. Do not rely on
+verifiers to do the same: the reference verifier ignores both members. Removing
+a key from the list is the only revocation known to work.
 
 The `kid` is not configurable — it is the RFC 7638 thumbprint of the key it
 names, derived on every render. A hand-maintained `kid` can drift from its key,

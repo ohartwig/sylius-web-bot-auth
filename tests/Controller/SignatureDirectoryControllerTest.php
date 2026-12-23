@@ -23,7 +23,7 @@ final class SignatureDirectoryControllerTest extends TestCase
 {
     public function testDirectoryIsServedUnderItsOwnMediaType(): void
     {
-        $response = ($this->controller('seed-a'))(new Request());
+        $response = ($this->controller('seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'))(new Request());
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
@@ -45,7 +45,7 @@ final class SignatureDirectoryControllerTest extends TestCase
 
     public function testDirectoryIsPubliclyCacheableAndCorsOpen(): void
     {
-        $response = ($this->controller('seed-a'))(new Request());
+        $response = ($this->controller('seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'))(new Request());
 
         self::assertTrue($response->headers->hasCacheControlDirective('public'));
         self::assertSame('*', $response->headers->get('Access-Control-Allow-Origin'));
@@ -53,13 +53,13 @@ final class SignatureDirectoryControllerTest extends TestCase
 
     public function testEndpointIsAnnouncedOnlyWhenKeysExist(): void
     {
-        self::assertCount(1, iterator_to_array($this->descriptor('seed-a')->getAgentEndpoints($this->context())));
+        self::assertCount(1, iterator_to_array($this->descriptor('seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')->getAgentEndpoints($this->context())));
         self::assertCount(0, iterator_to_array($this->descriptor('')->getAgentEndpoints($this->context())));
     }
 
     public function testAnnouncedPathMatchesTheRegisteredRoute(): void
     {
-        $endpoints = iterator_to_array($this->descriptor('seed-a')->getAgentEndpoints($this->context()));
+        $endpoints = iterator_to_array($this->descriptor('seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')->getAgentEndpoints($this->context()));
 
         self::assertSame('/.well-known/http-message-signatures-directory', $endpoints[0]->path);
         self::assertSame(WebBotAuthDescriptor::PATH, $endpoints[0]->path);
@@ -68,7 +68,7 @@ final class SignatureDirectoryControllerTest extends TestCase
     /** The directory proves possession of the keys it lists (Appendix B.1). */
     public function testTheDirectoryResponseIsSignedWithItsKey(): void
     {
-        $keys = new SeedKeyProvider([['seed' => 'seed-a']]);
+        $keys = new SeedKeyProvider([['seed' => 'seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']]);
         $controller = new SignatureDirectoryController(new SignatureDirectoryBuilder($keys), new AgentJsonResponder(), new DirectoryResponseSigner($keys));
 
         $response = $controller(Request::create('https://Shop.Example.com/.well-known/http-message-signatures-directory'));
@@ -90,7 +90,7 @@ final class SignatureDirectoryControllerTest extends TestCase
     /** A 304 has no body to digest; nothing is signed. */
     public function testANotModifiedAnswerIsNotSigned(): void
     {
-        $keys = new SeedKeyProvider([['seed' => 'seed-a']]);
+        $keys = new SeedKeyProvider([['seed' => 'seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']]);
         $controller = new SignatureDirectoryController(new SignatureDirectoryBuilder($keys), new AgentJsonResponder(), new DirectoryResponseSigner($keys));
         $etag = (string) $controller(new Request())->getEtag();
 

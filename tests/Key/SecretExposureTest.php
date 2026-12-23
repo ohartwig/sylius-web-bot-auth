@@ -53,6 +53,26 @@ final class SecretExposureTest extends TestCase
         self::assertSame(SigningKey::base64Url(str_repeat('A', 32)), $jwk['x']);
     }
 
+    public function testTheKeyCannotBeSerialised(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        serialize($this->key());
+    }
+
+    public function testJsonCarriesOnlyThePublicJwk(): void
+    {
+        $json = json_encode($this->key(), \JSON_THROW_ON_ERROR);
+
+        self::assertStringNotContainsString(self::SECRET, $json);
+        self::assertSame($this->key()->toJwk(), json_decode($json, true, 512, \JSON_THROW_ON_ERROR));
+    }
+
+    public function testAnArrayCastDoesNotCarryTheSecret(): void
+    {
+        self::assertNotContains(self::SECRET, (array) $this->key());
+    }
+
     private function key(): SigningKey
     {
         return new SigningKey(publicKey: str_repeat('A', 32), secretKey: self::SECRET);

@@ -63,13 +63,13 @@ final class SignatureDirectoryTest extends TestCase
         self::assertSame($expected, (new SigningKey($public))->kid());
     }
 
-    /** The directory format carries nbf/exp in milliseconds, not seconds. */
-    public function testValidityWindowIsSerialisedInMilliseconds(): void
+    /** Unix seconds: a verifier reading milliseconds as seconds would refuse the key for millennia. */
+    public function testValidityWindowIsSerialisedInSeconds(): void
     {
         $jwk = (new SigningKey(str_repeat("\x01", 32), notBefore: 1_800_000_000, expiresAt: 1_900_000_000))->toJwk();
 
-        self::assertSame(1_800_000_000_000, $jwk['nbf']);
-        self::assertSame(1_900_000_000_000, $jwk['exp']);
+        self::assertSame(1_800_000_000, $jwk['nbf']);
+        self::assertSame(1_900_000_000, $jwk['exp']);
     }
 
     public function testTimestampsAreOmittedWhenNotConfigured(): void
@@ -84,8 +84,8 @@ final class SignatureDirectoryTest extends TestCase
     public function testRotationPublishesBothKeys(): void
     {
         $builder = new SignatureDirectoryBuilder(new SeedKeyProvider([
-            ['seed' => 'new-key'],
-            ['seed' => 'old-key'],
+            ['seed' => 'new-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
+            ['seed' => 'old-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
         ]));
 
         $kids = array_column($builder->build()['keys'], 'kid');
@@ -100,8 +100,8 @@ final class SignatureDirectoryTest extends TestCase
      */
     public function testKeysAreDeterministicAcrossInstances(): void
     {
-        $a = (new SeedKeyProvider([['seed' => 'same']]))->getKeys()[0];
-        $b = (new SeedKeyProvider([['seed' => 'same']]))->getKeys()[0];
+        $a = (new SeedKeyProvider([['seed' => 'same-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']]))->getKeys()[0];
+        $b = (new SeedKeyProvider([['seed' => 'same-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']]))->getKeys()[0];
 
         self::assertSame($a->kid(), $b->kid());
     }
@@ -114,8 +114,23 @@ final class SignatureDirectoryTest extends TestCase
         self::assertSame([], $builder->build()['keys']);
     }
 
+    public function testAShortSeedIsRefusedBeforeAKeyIsDerived(): void
+    {
+        // The value of an environment variable is unknown at build time, so
+        // this is the check that catches it.
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('at least 32 bytes');
+
+        (new SeedKeyProvider([['seed' => str_repeat('a', 31)]]))->getKeys();
+    }
+
+    public function testASeedOfExactly32BytesIsAccepted(): void
+    {
+        self::assertCount(1, (new SeedKeyProvider([['seed' => str_repeat('a', 32)]]))->getKeys());
+    }
+
     private function builder(): SignatureDirectoryBuilder
     {
-        return new SignatureDirectoryBuilder(new SeedKeyProvider([['seed' => 'seed-a']]));
+        return new SignatureDirectoryBuilder(new SeedKeyProvider([['seed' => 'seed-a-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']]));
     }
 }
